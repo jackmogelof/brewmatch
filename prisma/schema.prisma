@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      String   @default("STUDENT") // STUDENT | EMPLOYEE
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studentProfile  StudentProfile?
+  employeeProfile EmployeeProfile?
+}
+
+model StudentProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  university String
+  gradYear   Int
+  major      String
+  gpa        String?
+  linkedIn   String?
+  resumeUrl  String?
+  bio        String?
+  lookingFor String?
+  interests  String   @default("[]") // JSON array stored as string
+  groups     String   @default("[]") // JSON array stored as string
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  chatRequestsAsStudent CoffeeChatRequest[] @relation("StudentRequests")
+}
+
+model EmployeeProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  firmId      String
+  firm        Firm     @relation(fields: [firmId], references: [id])
+  role        String
+  division    String   @default("Investment Banking")
+  university  String
+  linkedIn    String?
+  photoUrl    String?
+  bio         String?
+  openToChats Boolean  @default(true)
+  speakTo     String   @default("[]") // JSON array stored as string
+  groups      String   @default("[]") // JSON array stored as string
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  chatRequestsAsEmployee CoffeeChatRequest[] @relation("EmployeeRequests")
+}
+
+model Firm {
+  id          String   @id @default(cuid())
+  name        String
+  type        String   // Bulge Bracket | Elite Boutique | Big 3 Consulting | Middle Market
+  description String
+  logoUrl     String?
+  divisions   String   @default("[]") // JSON array
+  createdAt   DateTime @default(now())
+
+  employees EmployeeProfile[]
+}
+
+model CoffeeChatRequest {
+  id              String   @id @default(cuid())
+  studentId       String
+  student         StudentProfile  @relation("StudentRequests", fields: [studentId], references: [id], onDelete: Cascade)
+  employeeId      String
+  employee        EmployeeProfile @relation("EmployeeRequests", fields: [employeeId], references: [id], onDelete: Cascade)
+  status          String   @default("PENDING") // PENDING | ACCEPTED | DECLINED | SCHEDULED | COMPLETED
+  composedMessage String
+  whyConnect      String?
+  hopeToLearn     String?
+  backgroundNote  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
